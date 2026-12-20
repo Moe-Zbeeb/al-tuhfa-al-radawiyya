@@ -2,16 +2,41 @@ import html
 import json
 import re
 import shutil
+import struct
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-SITE_URL = 'https://moe-zbeeb.github.io/al-tuhfa-al-radawiyya/'
-BOOK = json.load(open(ROOT / 'data' / 'book.json', encoding='utf-8'))
+SITE_URL = 'https://zbib.net/al-tuhfa-al-radawiyya/'
+BOOK = json.loads((ROOT / 'data' / 'book.json').read_text(encoding='utf-8'))
 SITE = 'التحفة الرضويّة'
 FULL = 'التحفة الرضويّة في مجرّبات الإماميّة'
 AUTHOR = BOOK['author']
 DIGITS = str.maketrans('0123456789', '٠١٢٣٤٥٦٧٨٩')
 MARKS = re.compile(r'[ً-ٰٟـ]')
+NONTEXT = ('r', 'br', 'x', 'f')
+FIG_DIR = ROOT / 'assets' / 'img' / 'kitab'
+FIG_ALT = {
+    1: 'صورة الطلسم المرقوم',
+    2: 'صور الطلسمات الثلاث',
+    3: 'مربّع من تسع خانات كُتب في زواياه ٤٠٦ و٩٧ و٣٠٩ و٣٠٠ وفي وسطه ١٠٣',
+    4: 'مربّع كُتبت فيه البسملة وفي وسطه «حرّ النار»',
+    5: 'صورة الطلسم',
+    6: 'الشكل المرسوم: خطّان متقاطعان في أطرافهما ووسطهما نقط',
+    7: 'صورة ما يُكتب',
+    8: 'جدول حروف من ستّ عشرة خانة',
+    9: 'صورة الاسم المكتوب',
+    10: 'مربّعان أحدهما في جوف الآخر وفي وسطهما خطّ',
+    11: 'جدول حروف أبجد وقيمها بحساب الجُمَّل من الواحد إلى الألف',
+    12: 'جدول الحروف',
+    13: 'جدول البروج الاثني عشر',
+    14: 'دوائر الخيرة والبيوت التسعة المعدّة للقرعة',
+    15: 'دوائر الخيرة والدائرة العظيمة بأسماء الطير',
+    16: 'صورة الطلسمات',
+    17: 'صورة الاسم الشريف',
+    18: 'صورة النقش',
+    19: 'جدول مثلّث من تسع خانات فيه الأعداد من ١ إلى ٩',
+    20: 'صورة الأحرف المكتوبة',
+}
 CARD_TEXT = [
     'آيات كريمة وأدعية وصلوات وأذكار مأثورة ومجرّبة للسعة في الرزق',
     'بالقرآن والأدعية والأدوية: الحمّى، الصداع، وجع العين والأسنان وغيرها',
@@ -35,6 +60,7 @@ SPRITE = '''<svg class="sprite" aria-hidden="true"><defs>
 <symbol id="moon" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
 <symbol id="link" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
 <symbol id="list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="4.5" cy="6" r="1.4" fill="currentColor"/><circle cx="4.5" cy="12" r="1.4" fill="currentColor"/><circle cx="4.5" cy="18" r="1.4" fill="currentColor"/></symbol>
+<symbol id="width" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M4 5v14M20 5v14M8 12h8m-2.5-3 3 3-3 3M10.5 9l-3 3 3 3"/></symbol>
 <symbol id="frame" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m6 16 4-4 3 3 2-2 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 </defs></svg>'''
 
@@ -93,6 +119,31 @@ def img(name, cls, alt, sizes='100vw', eager=False):
             f'sizes="{sizes}" alt="{attr(alt)}" decoding="async"{extra}>')
 
 
+def png_size(path):
+    with open(path, 'rb') as f:
+        return struct.unpack('>II', f.read(24)[16:24])
+
+
+def figure_img(n, cls=''):
+    w, h = png_size(FIG_DIR / f'shakl-{n:02d}.png')
+    alt = FIG_ALT[n] + '، كما في الكتاب المطبوع'
+    return (f'<img{cls} src="{{rel}}assets/img/kitab/shakl-{n:02d}.png" width="{w}" height="{h}" style="--w:{w}px" '
+            f'alt="{attr(alt)}" loading="lazy" decoding="async">'), w, h
+
+
+def figure_block(n):
+    tag, w, h = figure_img(n)
+    size = ' wide' if w >= 400 else ''
+    return f'<figure class="shakl{size}">{tag}</figure>'
+
+
+def figure_inline(n):
+    tag, w, h = figure_img(n)
+    if h <= 32:
+        return tag.replace('<img', '<img class="shakl-in"', 1)
+    return f'<span class="shakl-mid">{tag}</span>'
+
+
 def sec_url(c, s):
     return f'fasl-{c}/bab-{s:02d}.html'
 
@@ -106,6 +157,7 @@ def front_url(key):
 
 
 START = front_url('tasdir')
+APPENDIX_URL = 'mulhaq/muallafat.html'
 NAV = [
     ('chapters', 'فصول الكتاب', 'index.html#chapters'),
     ('intro', 'المقدّمة', front_url('muqaddima')),
@@ -143,7 +195,7 @@ def layout(url, title, desc, body, mode='bar', active='', scripts=()):
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Amiri+Quran&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="{rel}assets/css/site.css">
-<script>try{{if(localStorage.getItem('tr-paper')==='night')document.documentElement.setAttribute('data-paper','night')}}catch(e){{}}</script>
+<script>try{{if(localStorage.getItem('tr-paper')==='night')document.documentElement.setAttribute('data-paper','night');if(localStorage.getItem('tr-width')==='narrow')document.documentElement.setAttribute('data-width','narrow')}}catch(e){{}}</script>
 </head>
 <body>
 <a class="skip" href="#main">انتقل إلى المحتوى</a>
@@ -210,6 +262,10 @@ def runs_html(runs, ctx, small_plain=False):
             out.append(f'<b>{text_html(value)}</b>')
         elif kind == 'n':
             out.append(f'<span class="n">{text_html(value)}</span>')
+        elif kind == 'f':
+            out.append(figure_inline(value))
+        elif kind == 'e':
+            out.append(f'<em class="ed">{text_html(value)}</em>')
         elif small_plain:
             out.append(f'<span class="pl">{text_html(value)}</span>')
         else:
@@ -237,7 +293,7 @@ def para_html(runs, ctx, rizvi=False):
             if runs[0][0] == 'd':
                 runs[0][0] = ''
         classes.append('rizvi')
-    runs = [r for r in runs if r[0] in ('r', 'br', 'x') or r[1]]
+    runs = [r for r in runs if r[0] in NONTEXT or r[1]]
     cls = f' class="{" ".join(classes)}"' if classes else ''
     return f'<p{cls}>{lead}{runs_html(runs, ctx)}</p>'
 
@@ -251,7 +307,7 @@ def split_lead(runs, main):
     else:
         return [], runs
     lead = runs[:cut]
-    if sum(letters(r[1]) for r in lead if r[0] not in ('r', 'br', 'x')) >= 12:
+    if sum(letters(r[1]) for r in lead if r[0] not in NONTEXT) >= 12:
         return lead, runs[cut:]
     return [], runs
 
@@ -296,12 +352,8 @@ def blocks_html(blocks, ctx):
         elif t == 'h':
             out.append(f'<h2 class="subh" id="{b["id"]}">{runs_html(b["r"], ctx)}</h2>')
         elif t == 'fig':
-            out.append(figure('في هذا الموضع من الكتاب المطبوع شكلٌ مرسوم لم يرد في النسخة الرقميّة التي أُخذ عنها النصّ.'))
+            out.append(figure_block(b['n']))
     return '\n'.join(out)
-
-
-def figure(text):
-    return f'<div class="figure">{use("frame")}{text}</div>'
 
 
 def plain(blocks):
@@ -309,32 +361,36 @@ def plain(blocks):
     for b in blocks:
         if b['t'] == 'poem':
             for halves in b['lines']:
-                parts.append(' '.join(''.join(r[1] for r in h if r[0] not in ('r', 'br', 'x')) for h in halves))
+                parts.append(' '.join(''.join(r[1] for r in h if r[0] not in NONTEXT) for h in halves))
         elif 'r' in b:
-            parts.append(''.join(' ' if r[0] == 'br' else r[1] for r in b['r'] if r[0] not in ('r', 'x')))
+            parts.append(''.join(' ' if r[0] == 'br' else r[1] for r in b['r'] if r[0] not in ('r', 'x', 'f')))
     return re.sub(r'\s+', ' ', ' '.join(parts)).strip()
 
 
-def article_html(unit, empty_note=None):
+def is_editorial(note):
+    return len(note) == 1 and 'r' in note[0] and note[0]['r'] and note[0]['r'][0][0] == 'e'
+
+
+def article_html(unit, toc_label='محتويات هذا الباب'):
     ctx = Ctx()
     title_refs = ''
     if unit.get('title_runs'):
         title_refs = runs_html([r for r in unit['title_runs'] if r[0] == 'r'], ctx)
     body = blocks_html(unit['blocks'], ctx)
-    if not unit['blocks'] and empty_note:
-        body = figure(empty_note)
     subs = unit.get('subs') or []
     inpage = ''
     if subs:
         items = ''.join(
             f'<li><a href="#{s["id"]}">{(ar(s["n"]) + " ـ ") if s.get("n") else ""}{text_html(s["title"])}</a></li>' for s in subs)
-        inpage = f'<details class="inpage"><summary>محتويات هذا الباب ({ar(len(subs))})</summary><ol>{items}</ol></details>\n'
+        inpage = f'<details class="inpage"><summary>{toc_label} ({ar(len(subs))})</summary><ol>{items}</ol></details>\n'
     notes = ''
     if unit['notes']:
         bodies = [blocks_html(n, ctx) for n in unit['notes']]
         items = []
         for i, nb in enumerate(bodies, 1):
             no = f'<a href="#fr-{i}-1" aria-label="العودة إلى موضع الهامش {ar(i)}">{ar(i)}</a>' if ctx.refs.get(i) else ar(i)
+            if not ctx.refs.get(i):
+                nb += '<p class="loose">لا رقم لهذا الهامش في متن الأصل، وموضعه هذا الباب.</p>'
             items.append(f'<li id="fn-{i}"><span class="fn-no">{no}</span><div class="fn-body">{nb}</div></li>')
         notes = f'\n<section class="notes" aria-labelledby="notes-h"><h2 id="notes-h">الهوامش</h2><ol>{"".join(items)}</ol></section>'
     return inpage + body + notes, title_refs
@@ -368,6 +424,7 @@ def tools_html(rel):
     <button class="tool sm" type="button" data-fs="-1" aria-label="تصغير الخطّ" title="تصغير الخطّ"><b>ع</b></button>
     <button class="tool" type="button" data-fs="1" aria-label="تكبير الخطّ" title="تكبير الخطّ"><b>ع</b></button>
     <button class="tool" type="button" data-paper-toggle aria-pressed="false" aria-label="القراءة الليليّة" title="القراءة الليليّة">{use('moon')}</button>
+    <button class="tool wide-only" type="button" data-width-toggle aria-pressed="false" aria-label="تضييق عمود القراءة" title="تضييق عمود القراءة">{use('width')}</button>
   </div>
 </div>'''
 
@@ -375,7 +432,7 @@ def tools_html(rel):
 def reader_page(page, prev, nxt, side):
     rel = '../'
     unit = page['unit']
-    article, title_refs = article_html(unit, page.get('empty'))
+    article, title_refs = article_html(unit, page.get('toc_label', 'محتويات هذا الباب'))
     crumbs = f'<a href="{rel}index.html">الرئيسيّة</a><span aria-hidden="true">‹</span>'
     for label, href in page['crumbs']:
         crumbs += f'<a href="{rel}{href}">{label}</a><span aria-hidden="true">‹</span>'
@@ -383,8 +440,9 @@ def reader_page(page, prev, nxt, side):
     meta = []
     if unit.get('page'):
         meta.append(f'<span>الصفحة {ar(unit["page"])} من الكتاب المطبوع</span>')
-    if unit['notes']:
-        meta.append('<span>' + count_word(len(unit['notes']), 'هامش واحد', 'هامشان', 'هوامش', 'هامشاً') + '</span>')
+    real_notes = sum(1 for n in unit['notes'] if not is_editorial(n))
+    if real_notes:
+        meta.append('<span>' + count_word(real_notes, 'هامش واحد', 'هامشان', 'هوامش', 'هامشاً') + '</span>')
     meta_html = f'<div class="read-meta">{"".join(meta)}</div>' if meta else ''
     body = f'''<div class="progress" aria-hidden="true"><i></i></div>
 <section class="read-head pattern">
@@ -396,7 +454,7 @@ def reader_page(page, prev, nxt, side):
   </div>
 </section>
 <main class="pattern" id="main">
-  <div class="reader">
+  <div class="reader{'' if side else ' solo'}">
     {side}
     <div class="main-col">
       {tools_html(rel)}
@@ -559,6 +617,15 @@ def build_fihris(stats):
     for c in BOOK['chapters']:
         rail.append(f'<li><a href="#ch{c["n"]}"><span><i>{ar(c["n"])}</i>{c["short"]}</span><b>{ar(len(c["sections"]))}</b></a></li>')
         panels.append(chapter_panel(c, ''))
+    if BOOK.get('appendix'):
+        ap = BOOK['appendix']
+        rail.append(f'<li><a href="#mulhaq"><span>ملحق الكتاب</span><b>{ar(1)}</b></a></li>')
+        panels.append(f'''<section class="panel paper" id="mulhaq">
+  <header class="ph"><div class="medal">{use('star8')}<b>۞</b></div>
+    <div><div class="plabel">الملحق</div><h2>في آخر الكتاب</h2></div>
+    <div class="meta">{count_word(len(ap['subs']), 'كتاب واحد', 'كتابان', 'كتب', 'كتاباً')}</div></header>
+  <ol class="entries one">{entry_row('', ap['title'], None, APPENDIX_URL)}</ol>
+</section>''')
     body = f'''<header class="phero">
   {img('dome', '', 'القبّة الذهبيّة والمنارة في حرم الإمام الرضا عليه السلام ليلاً', '100vw', True)}
   <div class="phero-text">
@@ -589,7 +656,7 @@ def build_fihris(stats):
 
 
 def build_reading():
-    for old in [ROOT / 'muqaddimat'] + [ROOT / f'fasl-{c["n"]}' for c in BOOK['chapters']]:
+    for old in [ROOT / 'muqaddimat', ROOT / 'mulhaq'] + [ROOT / f'fasl-{c["n"]}' for c in BOOK['chapters']]:
         if old.exists():
             shutil.rmtree(old)
     pages = []
@@ -608,15 +675,21 @@ def build_reading():
                     'kicker': f'{c["label"]} · الباب {ar(s["n"])}',
                     'crumbs': [(c['label'], chap_url(c['n']))], 'here': f'الباب {ar(s["n"])}',
                     'side': (c['label'], chap_url(c['n']), f'{c["short"]} · {babs(len(c["sections"]))}', side_items)}
-            if not s['blocks']:
-                page['empty'] = 'هذا الباب في الكتاب المطبوع جدولٌ مرسوم، ولم يرد في النسخة الرقميّة التي أُخذ عنها النصّ.'
             pages.append(page)
+    ap = BOOK.get('appendix')
+    if ap:
+        pages.append({'kind': 'read', 'url': APPENDIX_URL, 'title': ap['title'], 'nav': ap['title'], 'unit': ap,
+                      'kicker': 'ملحق الكتاب', 'crumbs': [('الفهرس', 'fihris.html#mulhaq')], 'here': 'الملحق',
+                      'toc_label': 'الكتب المذكورة', 'side': None})
     for i, page in enumerate(pages):
         prev = pages[i - 1] if i else None
         nxt = pages[i + 1] if i + 1 < len(pages) else None
         if page['kind'] == 'read':
-            label, href, note, items = page['side']
-            reader_page(page, prev, nxt, side_html(label, href, note, items, page['url'], '../'))
+            side = ''
+            if page['side']:
+                label, href, note, items = page['side']
+                side = side_html(label, href, note, items, page['url'], '../')
+            reader_page(page, prev, nxt, side)
         else:
             chapter_page(page, prev, nxt)
     return pages
@@ -685,6 +758,10 @@ def build_about(stats):
     credits = ''.join(
         f'<li><a href="{url}" rel="noopener">{label}</a> — تصوير <bdi dir="ltr">{by}</bdi> (<bdi dir="ltr">{esc(name)}</bdi>)</li>'
         for _, name, by, url, label in PHOTOS)
+    fixes = json.loads((ROOT / 'data' / 'corrections.json').read_text(encoding='utf-8'))
+    fixed = sum(item['count'] for item in fixes)
+    cw, ch = png_size(FIG_DIR / 'safhat-al-unwan.png')
+    figures = len(FIG_ALT)
     body = f'''<header class="phero small">
   {img('dome', '', 'القبّة الذهبيّة والمنارة في حرم الإمام الرضا عليه السلام ليلاً', '100vw', True)}
   <div class="phero-text">
@@ -697,21 +774,24 @@ def build_about(stats):
   <div class="chapter-page">
     <article class="paper about prose">
       <h2>الكتاب</h2>
+      <figure class="cover"><img src="assets/img/kitab/safhat-al-unwan.png" width="{cw}" height="{ch}" alt="صفحة عنوان الكتاب المطبوع: التحفة الرضويّة في مجرّبات الإماميّة، طهران عام ١٤٢٢" loading="lazy" decoding="async"><figcaption>صفحة العنوان في الكتاب المطبوع</figcaption></figure>
       <dl class="facts">
         <dt>العنوان</dt><dd>{FULL}</dd>
         <dt>المؤلّف</dt><dd>{AUTHOR}</dd>
         <dt>المحتوى</dt><dd>مقدّمة في الدعاء والداعي، وخمسة فصول في {ar(stats['sections'])} باباً من المجرّبات المأثورة وغير المأثورة</dd>
         <dt>الهوامش</dt><dd>{ar(stats['notes'])} هامشاً وتعليقاً للمؤلّف</dd>
+        <dt>الطبعة</dt><dd>طهران، عام ١٤٢٢ هـ، كما في صفحة العنوان</dd>
         <dt>الحجم</dt><dd>{ar(BOOK['pages'])} صفحة في النسخة المطبوعة</dd>
-        <dt>مصدر النصّ</dt><dd>مكتبة <a href="http://www.rafed.net/booklib/view.php?type=c_fbook&amp;b_id=2073" rel="noopener">شبكة رافد للتنمية الثقافيّة</a></dd>
+        <dt>مصدر النصّ</dt><dd>مكتبة <a href="https://books.rafed.net/view/2073" rel="noopener">شبكة رافد للتنمية الثقافيّة</a></dd>
       </dl>
       <p>جمع المؤلّف في هذا الكتاب، كما يقول في خطبته، «طائفةً من شتّى المجرّبات»، منها ما اقتطفه من كتب علماء الإماميّة، ومنها ما حدّثه به بعض المؤمنين، وذكر مصادرها ونوّه بأسماء المجرّبين لها.</p>
       <p><a href="{START}">ابدأ القراءة من أوّل الكتاب</a>، أو تصفّح <a href="fihris.html">الفهرس الكامل</a>، أو <a href="bahth.html">ابحث في نصّه</a>.</p>
       <h2>عن هذه النسخة</h2>
-      <p>نصّ الكتاب في هذا الموقع منقول عن النسخة الرقميّة المنشورة في شبكة رافد، وقد أُبقي على ألفاظه ورسمه كما وردت فيها دون تصحيح، فما فيه من أخطاء طباعيّة فهو من الأصل الرقمي.</p>
+      <p>نصّ الكتاب في هذا الموقع منقول عن النسخة الرقميّة المنشورة في شبكة رافد. صُحّحت فيه الأخطاء الطباعيّة الظاهرة، وهي كلمات التصقت ببعضها أو انفصلت في {ar(fixed)} موضعاً، وقائمتها كاملة في ملفّ <bdi dir="ltr">data/corrections.json</bdi> من مستودع الموقع. وما عدا ذلك باقٍ على ألفاظه ورسمه في الأصل، ومنه رسم الهمزات.</p>
       <p>الهوامش في الكتاب المطبوع أسفل كلّ صفحة، وقد جُمعت هنا في آخر كلّ باب، ورُقّمت من جديد، ويمكن قراءة الهامش بالضغط على رقمه في المتن. أرقام الصفحات المذكورة في الفهرس هي أرقام صفحات الكتاب المطبوع.</p>
+      <p>أربعة هوامش سقطت أرقامها من متن الأصل الرقمي فوُضعت في مواضعها بحسب السياق. وثلاثة هوامش في شروح دعاء السمات (الباب ٢ من الفصل الرابع) لا رقم لها في المتن لاضطراب ترقيم تلك الصفحة في الأصل، فأُلحقت بآخر هوامش الباب. وفي الباب ١٤ من الفصل الثاني رقمان سقط نصّ هامشيهما من الأصل، وقد نُبّه على ذلك في موضعهما.</p>
       <p>الآيات القرآنيّة مميّزة باللون الأخضر، ونصوص الأدعية والأذكار مميّزة بخطّ أثقل، وتعليقات المؤلّف المبدوءة بكلمة «الرضوي» مميّزة بإطار جانبي.</p>
-      <p>في بعض الأبواب أشكال وجداول مرسومة في الكتاب المطبوع لم ترد في النسخة الرقميّة، وقد أُشير إلى مواضعها. وفي آخر الكتاب المطبوع ملحق بأسماء مؤلّفات أخرى للمؤلّف لم يُدرج هنا.</p>
+      <p>الأشكال والجداول والطلاسم المرسومة في الكتاب، وعددها {ar(figures)}، مأخوذة من صور النسخة الرقميّة نفسها وموضوعة في مواضعها، وهي بدقّة الأصل. وفي آخر الكتاب <a href="{APPENDIX_URL}">ملحق بمؤلّفات أخرى للمؤلّف</a> كما في المطبوع.</p>
       <h2 id="credits">الصور والخطوط</h2>
       <p>صور حرم الإمام عليّ بن موسى الرضا عليه السلام في مشهد المقدّسة مأخوذة من ويكيميديا كومنز، ومنشورة برخصة <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.ar" rel="noopener">المشاع الإبداعي: نَسب المصنَّف – الترخيص بالمثل 4.0</a>، وقد غُيّر حجمها واقتُصّت لتناسب الموقع:</p>
       <ul class="credits">{credits}</ul>
@@ -723,22 +803,68 @@ def build_about(stats):
 
 
 def build_404():
-    body = f'''<main class="pattern lost" id="main">
-  <h1 class="gold-text">٤٠٤</h1>
+    page = rf"""<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>الصفحة غير موجودة — {SITE}</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23060b18'/%3E%3Cg fill='none' stroke='%23cfa44a' stroke-width='3'%3E%3Crect x='16' y='16' width='32' height='32'/%3E%3Crect x='16' y='16' width='32' height='32' transform='rotate(45 32 32)'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#060b18">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa:wght@700&family=IBM+Plex+Sans+Arabic:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{{box-sizing:border-box;margin:0;padding:0}}
+body{{min-height:100vh;display:grid;place-items:center;background:#060b18;color:#f8f1e2;font-family:'Amiri',serif;text-align:center;padding:40px 6vw}}
+.brand{{font-family:'Aref Ruqaa',serif;font-weight:700;font-size:34px;color:#f3dfa6;text-decoration:none}}
+h1{{font-size:clamp(90px,16vw,190px);line-height:1.3;font-weight:700;background:linear-gradient(180deg,#fff3cf 8%,#e9c873 42%,#cfa44a 62%,#a97c28 96%);-webkit-background-clip:text;background-clip:text;color:transparent}}
+p{{font-size:27px;line-height:2;color:rgba(248,241,226,.82);margin-bottom:30px}}
+.btns{{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}}
+.btns a{{font-family:'IBM Plex Sans Arabic',sans-serif;font-weight:600;font-size:17px;padding:12px 28px;border-radius:999px;text-decoration:none;border:1.5px solid rgba(243,223,166,.7);color:#f3dfa6}}
+.btns a:first-child{{background:linear-gradient(180deg,#f0d993,#cfa44a 60%,#b98d36);color:#1a1305;border-color:transparent}}
+.btns a:hover{{background:#f3dfa6;color:#060b18}}
+</style>
+</head>
+<body>
+<main>
+  <a class="brand" data-href="index.html" href="index.html">التحفة الرضوية</a>
+  <h1>٤٠٤</h1>
   <p>هذه الصفحة غير موجودة في الكتاب</p>
-  <div class="btns"><a class="btn btn-gold" href="{SITE_URL}">الصفحة الرئيسيّة</a><a class="btn btn-line" href="{SITE_URL}fihris.html">فهرس الكتاب</a><a class="btn btn-line" href="{SITE_URL}bahth.html">البحث</a></div>
-</main>'''
-    layout('404.html', 'الصفحة غير موجودة', 'الصفحة غير موجودة.', body)
-    path = ROOT / '404.html'
-    text = path.read_text(encoding='utf-8')
-    text = re.sub(r'(href|src)="(?!https?:|#|mailto:)([^"]+)"', lambda m: f'{m.group(1)}="{SITE_URL}{m.group(2)}"', text)
-    path.write_text(text, encoding='utf-8')
+  <div class="btns"><a data-href="index.html" href="index.html">الصفحة الرئيسيّة</a><a data-href="fihris.html" href="fihris.html">فهرس الكتاب</a><a data-href="bahth.html" href="bahth.html">البحث في الكتاب</a></div>
+</main>
+<script>
+(function () {{
+  var path = location.pathname;
+  var known = /^(.*?\/)(?:fasl-\d+|muqaddimat|mulhaq|assets|tools|data|source)\//.exec(path);
+  var guess = known ? known[1] : path.slice(0, path.lastIndexOf('/') + 1);
+  function apply(root) {{
+    [].forEach.call(document.querySelectorAll('[data-href]'), function (a) {{ a.href = root + a.getAttribute('data-href'); }});
+  }}
+  apply(guess);
+  if (!window.fetch) return;
+  var parts = guess.split('/').filter(Boolean), roots = [];
+  for (var i = parts.length; i >= 0; i--) roots.push('/' + parts.slice(0, i).join('/') + (i ? '/' : ''));
+  (function next(k) {{
+    if (k >= roots.length) return;
+    fetch(roots[k] + 'assets/css/site.css', {{ method: 'HEAD' }}).then(function (r) {{
+      if (r.ok) apply(roots[k]); else next(k + 1);
+    }}, function () {{ next(k + 1); }});
+  }})(0);
+}})();
+</script>
+</body>
+</html>
+"""
+    (ROOT / '404.html').write_text(page, encoding='utf-8')
 
 
 def main():
     stats = {
         'sections': sum(len(c['sections']) for c in BOOK['chapters']),
-        'notes': sum(len(u['notes']) for u in BOOK['front']) + sum(len(s['notes']) for c in BOOK['chapters'] for s in c['sections']),
+        'notes': sum(1 for u in BOOK['front'] + [s for c in BOOK['chapters'] for s in c['sections']]
+                     for n in u['notes'] if not is_editorial(n)),
     }
     (ROOT / 'assets' / 'img' / 'favicon.svg').write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="12" fill="#060b18"/>'

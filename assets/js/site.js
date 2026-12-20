@@ -98,9 +98,12 @@
     doc.addEventListener('click', function (e) {
       var fs = e.target.closest('[data-fs]');
       if (fs) {
-        var now = current() || parseInt(getComputedStyle(root).getPropertyValue('--fs'), 10) || 23;
-        var idx = sizes.indexOf(now);
-        if (idx < 0) idx = 2;
+        var prose = doc.querySelector('.prose');
+        var now = current() || (prose ? parseFloat(getComputedStyle(prose).fontSize) : 23) || 23;
+        var idx = 0;
+        for (var i = 1; i < sizes.length; i++) {
+          if (Math.abs(sizes[i] - now) < Math.abs(sizes[idx] - now)) idx = i;
+        }
         idx = Math.max(0, Math.min(sizes.length - 1, idx + parseInt(fs.getAttribute('data-fs'), 10)));
         store('tr-fs', String(sizes[idx]));
         apply(sizes[idx]);
@@ -111,6 +114,14 @@
         var night = root.getAttribute('data-paper') === 'night';
         if (night) root.removeAttribute('data-paper'); else root.setAttribute('data-paper', 'night');
         store('tr-paper', night ? 'day' : 'night');
+        syncPaper();
+        return;
+      }
+      var width = e.target.closest('[data-width-toggle]');
+      if (width) {
+        var narrow = root.getAttribute('data-width') === 'narrow';
+        if (narrow) root.removeAttribute('data-width'); else root.setAttribute('data-width', 'narrow');
+        store('tr-width', narrow ? 'wide' : 'narrow');
         syncPaper();
         return;
       }
@@ -128,6 +139,10 @@
       var night = root.getAttribute('data-paper') === 'night';
       [].forEach.call(doc.querySelectorAll('[data-paper-toggle]'), function (b) {
         b.setAttribute('aria-pressed', night ? 'true' : 'false');
+      });
+      var narrow = root.getAttribute('data-width') === 'narrow';
+      [].forEach.call(doc.querySelectorAll('[data-width-toggle]'), function (b) {
+        b.setAttribute('aria-pressed', narrow ? 'true' : 'false');
       });
     }
     syncPaper();
