@@ -73,7 +73,7 @@ def count_word(n, one, two, few, many):
         return one
     if n == 2:
         return two
-    if 3 <= n <= 10:
+    if 3 <= n % 100 <= 10:
         return ar(n) + ' ' + few
     return ar(n) + ' ' + many
 
@@ -165,6 +165,7 @@ def layout(url, title, desc, body, mode='bar', active='', scripts=()):
   <a class="btn btn-gold" href="{rel}{START}">ابدأ القراءة</a>
 </div>
 {body}
+<button class="to-top" type="button" data-top hidden aria-label="العودة إلى أعلى الصفحة" title="إلى أعلى الصفحة">{use('arrow')}</button>
 <footer class="site-foot">
   <a class="brand" href="{rel}index.html">{use('star8')}التحفة الرضوية</a>
   <div class="foot-links"><a href="{rel}index.html">الرئيسيّة</a><a href="{rel}fihris.html">الفهرس</a><a href="{rel}bahth.html">البحث</a><a href="{rel}an-al-kitab.html">عن الكتاب</a></div>
@@ -286,7 +287,12 @@ def blocks_html(blocks, ctx):
         elif t == 'center':
             out.append(f'<p class="centered">{runs_html(b["r"], ctx)}</p>')
         elif t == 'sign':
-            out.append(f'<p class="sign">{runs_html(b["r"], ctx)}</p>')
+            runs = [list(r) for r in b['r']]
+            if runs and runs[0][0] not in ('r', 'br', 'x'):
+                runs[0][1] = runs[0][1].lstrip('* ')
+            if runs and runs[-1][0] not in ('r', 'br', 'x'):
+                runs[-1][1] = runs[-1][1].rstrip('* ')
+            out.append(f'<p class="sign">{runs_html(runs, ctx)}</p>')
         elif t == 'h':
             out.append(f'<h2 class="subh" id="{b["id"]}">{runs_html(b["r"], ctx)}</h2>')
         elif t == 'fig':
@@ -473,7 +479,7 @@ def build_home(stats):
       <div class="rule"><i></i>{use('star8f')}<i></i></div>
       <form class="search" action="bahth.html" method="get" role="search" data-search>
         {use('search')}
-        <input type="search" name="q" placeholder="ابحث في الكتاب… الحمّى، الرزق، قضاء الحاجة" aria-label="ابحث في الكتاب" autocomplete="off">
+        <input type="search" name="q" placeholder="ابحث في نصّ الكتاب وهوامشه…" aria-label="ابحث في الكتاب" autocomplete="off">
         <button type="submit">ابحث</button>
       </form>
       <div class="chips"><a href="{chap_url(1)}">سعة الرزق</a><a href="{chap_url(2)}">الشفاء</a><a href="{chap_url(3)}">دفع الأعداء</a><a href="{chap_url(4)}">قضاء الحاجات</a><a href="bahth.html?q=%D8%AE%D9%8A%D8%B1%D8%A9">الاستخارة</a></div>

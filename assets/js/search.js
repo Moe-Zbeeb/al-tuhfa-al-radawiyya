@@ -121,10 +121,7 @@
   }
 
   function summary(n) {
-    if (n === 1) return 'موضع واحد';
-    if (n === 2) return 'موضعان';
-    if (n <= 10) return ar(n) + ' مواضع';
-    return ar(n) + ' موضعاً';
+    return TR.plural(n, 'باب واحد', 'بابين', 'أبواب', 'باباً', 'باب');
   }
 
   var last = null;
@@ -152,7 +149,7 @@
         status.textContent = 'لا توجد نتائج لـ «' + current + '». جرّب كلمة أخرى أو جزءاً من الكلمة.';
         return;
       }
-      status.textContent = 'وُجدت «' + current + '» في ' + summary(found.length) + ' من الكتاب';
+      status.textContent = 'وُجدت «' + current + '» في ' + summary(found.length) + ' من أبواب الكتاب';
       render(last);
     }).catch(function () {
       status.textContent = 'تعذّر تحميل فهرس البحث. تأكّد من الاتصال ثمّ أعد المحاولة.';

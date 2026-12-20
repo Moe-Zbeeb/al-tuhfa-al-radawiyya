@@ -59,7 +59,16 @@
     toastEl.timer = setTimeout(function () { toastEl.classList.remove('show'); }, 2200);
   }
 
-  window.TR = { ar: ar, norm: norm, normMap: normMap, toast: toast };
+  function plural(n, one, two, few, acc, gen) {
+    if (n === 1) return one;
+    if (n === 2) return two;
+    var r = n % 100;
+    if (r >= 3 && r <= 10) return ar(n) + ' ' + few;
+    if (r >= 11) return ar(n) + ' ' + acc;
+    return ar(n) + ' ' + gen;
+  }
+
+  window.TR = { ar: ar, norm: norm, normMap: normMap, toast: toast, plural: plural };
 
   function initDrawer() {
     var open = doc.querySelector('[data-menu-open]'), drawer = doc.getElementById('drawer');
@@ -141,6 +150,21 @@
     update();
   }
 
+  function initTop() {
+    var btn = doc.querySelector('[data-top]');
+    if (!btn) return;
+    var ticking = false;
+    function update() {
+      ticking = false;
+      btn.hidden = window.scrollY < 900;
+    }
+    window.addEventListener('scroll', function () {
+      if (!ticking) { ticking = true; requestAnimationFrame(update); }
+    }, { passive: true });
+    btn.addEventListener('click', function () { window.scrollTo({ top: 0 }); });
+    update();
+  }
+
   function initSide() {
     var cur = doc.querySelector('.side [aria-current]');
     if (cur) {
@@ -212,10 +236,7 @@
     var panels = [].slice.call(doc.querySelectorAll('.panel'));
     var links = [].slice.call(doc.querySelectorAll('#rail a'));
     function count(n) {
-      if (n === 1) return 'عنوان واحد مطابق';
-      if (n === 2) return 'عنوانان مطابقان';
-      if (n <= 10) return ar(n) + ' عناوين مطابقة';
-      return ar(n) + ' عنواناً مطابقاً';
+      return plural(n, 'عنوان واحد مطابق', 'عنوانان مطابقان', 'عناوين مطابقة', 'عنواناً مطابقاً', 'عنوان مطابق');
     }
     function run() {
       var v = norm(q.value), n = 0;
@@ -229,11 +250,16 @@
             if (m && !own) { child = true; n++; }
           });
           var birds = r.querySelector('.birds');
-          if (birds && v && !own) {
-            [].forEach.call(birds.querySelectorAll('a'), function (c) {
-              if (c.getAttribute('data-k').indexOf(v) > -1) child = true;
-            });
-            birds.open = child;
+          if (birds) {
+            var chip = false;
+            if (v && !own) {
+              [].forEach.call(birds.querySelectorAll('a'), function (c) {
+                if (c.getAttribute('data-k').indexOf(v) > -1) { chip = true; n++; }
+              });
+            }
+            if (chip) child = true;
+            if (v || birds.hasAttribute('data-auto')) birds.open = chip;
+            if (chip) birds.setAttribute('data-auto', ''); else birds.removeAttribute('data-auto');
           }
           var show = own || child;
           r.hidden = !show;
@@ -270,7 +296,7 @@
     var walker = doc.createTreeWalker(prose, NodeFilter.SHOW_TEXT, null);
     var nodes = [], node;
     while ((node = walker.nextNode())) nodes.push(node);
-    var marks = 0, first = null;
+    var marks = 0;
     function isMark(ch) {
       var c = ch.charCodeAt(0);
       return (c >= 0x064b && c <= 0x065f) || c === 0x0670 || c === 0x0640;
@@ -304,15 +330,13 @@
         var mark = doc.createElement('mark');
         mid.parentNode.replaceChild(mark, mid);
         mark.appendChild(mid);
-        tail.normalize && null;
         marks++;
-        first = mark;
       }
     });
     var firstMark = prose.querySelector('mark');
     if (firstMark) {
       setTimeout(function () { firstMark.scrollIntoView({ block: 'center' }); }, 60);
-      toast(marks === 1 ? 'موضع واحد مطابق في هذه الصفحة' : ar(marks) + ' مواضع مطابقة في هذه الصفحة');
+      toast(plural(marks, 'موضع واحد مطابق', 'موضعان مطابقان', 'مواضع مطابقة', 'موضعاً مطابقاً', 'موضع مطابق') + ' في هذه الصفحة');
     }
   }
 
@@ -331,6 +355,7 @@
     initDrawer();
     initReaderTools();
     initProgress();
+    initTop();
     initSide();
     initNotes();
     initFilter();
