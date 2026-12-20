@@ -162,16 +162,25 @@ NONTEXT = ('r', 'br', 'x', 'f')
 CORRECTIONS = {}
 
 
+ARABIC = '\u0621-\u063a\u0641-\u065f\u0670\u0671-\u06d3'
+
+
 def load_corrections(path):
-    if os.path.exists(path):
-        for item in json.load(open(path, encoding='utf-8')):
-            CORRECTIONS[item['from']] = item['to']
+    if not os.path.exists(path):
+        return
+    with open(path, encoding='utf-8') as f:
+        items = json.load(f)
+    for item in items:
+        wrong = item['from']
+        head = f'(?<![{ARABIC}])' if re.match(f'[{ARABIC}]', wrong[0]) else ''
+        tail = f'(?![{ARABIC}])' if re.match(f'[{ARABIC}]', wrong[-1]) else ''
+        CORRECTIONS[wrong] = (re.compile(head + re.escape(wrong) + tail), item['to'])
 
 
 def fix_typos(t):
-    for wrong, right in CORRECTIONS.items():
+    for wrong, (pattern, right) in CORRECTIONS.items():
         if wrong in t:
-            t = t.replace(wrong, right)
+            t = pattern.sub(right, t)
     return t
 
 
@@ -435,10 +444,12 @@ def resolve_footnotes(blocks, report):
 
 
 def clean_text(t):
-    t = fix_typos(t)
+    t = re.sub(r'[\uf000-\uf8ff]', '•', t)
     t = re.sub(r'[ \t]+', ' ', t)
     t = re.sub(r' +([،؛:])', r'\1', t)
     t = re.sub(r'([،؛])(?=[^\s\d)»﴾،؛.])', r'\1 ', t)
+    t = fix_typos(t)
+    t = re.sub(f'(?<![{ARABIC}])([صج])(\\d)', r'\1 \2', t)
     return t
 
 
@@ -897,7 +908,8 @@ def strip_number(block):
 
 def main():
     src, out = sys.argv[1], sys.argv[2]
-    source = open(src, encoding='utf-8').read()
+    with open(src, encoding='utf-8') as f:
+        source = f.read()
     paras, spans = css_rules(source)
     reader = Reader(paras, spans)
     reader.feed(source[source.index('<body>'):])
@@ -927,7 +939,8 @@ def main():
         'chapters': chapters,
         'appendix': appendix_unit(blocks[cut + 1:]),
     }
-    json.dump(book, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
+    with open(out, 'w', encoding='utf-8') as f:
+        json.dump(book, f, ensure_ascii=False, separators=(',', ':'))
     print('front:', [(u['id'], len(u['blocks']), len(u['notes'])) for u in front])
     for c in chapters:
         nums = [s['n'] for s in c['sections']]
