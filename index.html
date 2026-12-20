@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>التحفة الرضوية في مجرّبات الإمامية</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --night:#060b18;
+    --navy:#0c1630;
+    --navy-2:#101d3d;
+    --gold:#cfa44a;
+    --gold-hi:#f3dfa6;
+    --gold-lo:#9a7426;
+    --turq:#35a79c;
+    --paper:#f8f1e2;
+    --paper-2:#efe4cb;
+    --ink:#241b10;
+    --ink-soft:#5b4a30;
+    --display:'Amiri',serif;
+    --ruqaa:'Aref Ruqaa',serif;
+    --ui:'IBM Plex Sans Arabic',system-ui,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{background:var(--night);color:var(--paper);font-family:var(--display);font-size:21px;line-height:2;
+    -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-kerning:normal;font-feature-settings:"kern","liga","calt"}
+  a{color:inherit;text-decoration:none}
+  .nav{position:absolute;top:0;inset-inline:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:26px 5vw;font-family:var(--ui)}
+  .brand{display:flex;align-items:center;gap:14px;font-family:var(--ruqaa);font-size:30px;font-weight:700;color:var(--gold-hi)}
+  .brand svg{width:34px;height:34px;color:var(--gold)}
+  .nav ul{display:flex;gap:40px;list-style:none;font-size:17px;font-weight:500}
+  .nav ul a{opacity:.9;padding-bottom:6px;border-bottom:1.5px solid transparent;transition:.2s}
+  .nav ul a:hover{color:var(--gold-hi);border-color:var(--gold);opacity:1}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-family:var(--ui);font-weight:600;font-size:17px;padding:13px 30px;border-radius:999px;transition:.25s;cursor:pointer;border:0}
+  .btn-gold{background:linear-gradient(180deg,#f0d993,var(--gold) 60%,#b98d36);color:#1a1305;box-shadow:0 8px 30px rgba(207,164,74,.28)}
+  .btn-gold:hover{transform:translateY(-2px);box-shadow:0 12px 36px rgba(207,164,74,.42)}
+  .btn-line{border:1.5px solid rgba(243,223,166,.7);color:var(--gold-hi);background:rgba(6,11,24,.35);backdrop-filter:blur(6px)}
+  .btn-line:hover{background:var(--gold-hi);color:var(--night)}
+  .hero{position:relative;height:100vh;min-height:720px;overflow:hidden;isolation:isolate}
+  .hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:86% 50%;z-index:-2;animation:drift 40s ease-in-out infinite alternate}
+  @keyframes drift{from{transform:scale(1)}to{transform:scale(1.06)}}
+  .hero::before{content:"";position:absolute;inset:0;z-index:-1;background:
+    linear-gradient(to right, rgba(6,11,24,.96) 0%, rgba(6,11,24,.86) 26%, rgba(6,11,24,.38) 48%, rgba(6,11,24,0) 64%),
+    linear-gradient(to bottom, rgba(6,11,24,.72) 0%, rgba(6,11,24,0) 22%),
+    linear-gradient(to top, var(--night) 0%, rgba(6,11,24,.55) 14%, rgba(6,11,24,0) 34%)}
+  .hero-inner{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;padding:40px 5vw 0}
+  .hero-text{width:min(580px,40vw);text-align:center}
+  .hero-text > *{opacity:0;animation:rise .9s cubic-bezier(.2,.7,.2,1) forwards}
+  .hero-text > *:nth-child(1){animation-delay:.1s}
+  .hero-text > *:nth-child(2){animation-delay:.25s}
+  .hero-text > *:nth-child(3){animation-delay:.4s}
+  .hero-text > *:nth-child(4){animation-delay:.5s}
+  .hero-text > *:nth-child(5){animation-delay:.6s}
+  .hero-text > *:nth-child(6){animation-delay:.7s}
+  .hero-text > *:nth-child(7){animation-delay:.8s}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+
+  .bism{font-size:clamp(22px,1.9vw,30px);color:var(--gold-hi);line-height:1.6}
+  .title{font-family:var(--display);font-weight:700;font-size:clamp(60px,6.3vw,120px);line-height:1.5;margin-top:-.1em;padding-top:.2em;
+    background:linear-gradient(180deg,#fff3cf 8%,#e9c873 42%,var(--gold) 62%,#a97c28 96%);-webkit-background-clip:text;background-clip:text;color:transparent;
+    padding-inline:.1em}
+  .subtitle{font-size:clamp(28px,2.7vw,46px);color:#fff;line-height:1.5;margin-top:-6px}
+  .author{font-family:var(--ui);font-size:18px;font-weight:400;color:var(--gold-hi);margin-top:10px}
+  .rule{display:flex;align-items:center;justify-content:center;gap:16px;margin:22px 0 26px;color:var(--gold)}
+  .rule i{height:1px;width:120px;background:linear-gradient(to left,transparent,var(--gold))}
+  .rule i:last-child{background:linear-gradient(to right,transparent,var(--gold))}
+  .rule svg{width:26px;height:26px}
+
+  .search{display:flex;align-items:center;gap:6px;background:var(--paper);border-radius:999px;padding:7px;border:1.5px solid var(--gold);box-shadow:0 18px 60px rgba(0,0,0,.55)}
+  .search svg{width:24px;height:24px;color:var(--ink-soft);margin-inline-start:18px;flex:none}
+  .search input{flex:1;min-width:0;border:0;background:transparent;font-family:var(--display);font-size:22px;color:var(--ink);padding:10px 10px;outline:0}
+  .search input::placeholder{color:#8a7758}
+  .search button{flex:none;border:0;background:var(--navy);color:var(--gold-hi);font-family:var(--ui);font-weight:600;font-size:17px;padding:14px 34px;border-radius:999px;cursor:pointer}
+  .chips{margin-top:18px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;font-family:var(--ui);font-size:15px;font-weight:500}
+  .chips a{border:1px solid rgba(207,164,74,.55);padding:5px 18px;border-radius:999px;background:rgba(6,11,24,.5);backdrop-filter:blur(4px);transition:.2s}
+  .chips a:hover{background:var(--gold);color:var(--night)}
+
+  .scroll{position:absolute;bottom:108px;left:50%;transform:translateX(-50%);font-family:var(--ui);font-size:14px;color:var(--gold-hi);opacity:.8;display:flex;flex-direction:column;align-items:center;gap:6px}
+  .scroll::after{content:"";width:1px;height:34px;background:linear-gradient(var(--gold),transparent)}
+  .pattern{background-color:var(--night);
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='none' stroke='%23cfa44a' stroke-opacity='.085' stroke-width='1'%3E%3Crect x='28' y='28' width='40' height='40'/%3E%3Crect x='28' y='28' width='40' height='40' transform='rotate(45 48 48)'/%3E%3Ccircle cx='48' cy='48' r='9'/%3E%3Cpath d='M0 48h20M76 48h20M48 0v20M48 76v20'/%3E%3C/g%3E%3C/svg%3E")}
+  .wrap{max-width:1280px;margin:0 auto;padding:0 5vw}
+
+  .stats{position:relative;z-index:5;margin:-70px auto 0;max-width:1040px;display:grid;grid-template-columns:repeat(3,1fr);
+    background:linear-gradient(180deg,rgba(16,29,61,.92),rgba(10,18,40,.94));backdrop-filter:blur(14px);border:1px solid rgba(207,164,74,.45);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.5)}
+  .stat{padding:26px 20px 24px;text-align:center;position:relative}
+  .stat + .stat::before{content:"";position:absolute;inset-inline-start:0;top:24%;height:52%;width:1px;background:linear-gradient(transparent,rgba(207,164,74,.6),transparent)}
+  .stat b{display:block;font-family:var(--display);font-weight:700;font-size:58px;line-height:1.2;color:var(--gold-hi)}
+  .stat span{font-family:var(--ui);font-size:17px;color:rgba(248,241,226,.78)}
+
+  .section{padding:110px 0}
+  .head{text-align:center;margin-bottom:56px}
+  .eyebrow{font-family:var(--ui);font-size:16px;font-weight:500;color:var(--turq)}
+  .head h2{font-family:var(--display);font-weight:700;font-size:clamp(40px,4vw,62px);line-height:1.5;color:var(--gold-hi)}
+  .head p{font-size:23px;color:rgba(248,241,226,.75);max-width:720px;margin:4px auto 0}
+  .paper{position:relative;max-width:900px;margin:0 auto;background:
+      radial-gradient(ellipse at 50% 0%, #fffaf0 0%, var(--paper) 55%, var(--paper-2) 100%);
+    color:var(--ink);border-radius:10px;padding:64px 72px 56px;text-align:center;box-shadow:0 40px 100px rgba(0,0,0,.55)}
+  .paper::before{content:"";position:absolute;inset:14px;border:1.5px solid var(--gold);border-radius:6px;pointer-events:none}
+  .paper::after{content:"";position:absolute;inset:20px;border:1px solid rgba(154,116,38,.45);border-radius:3px;pointer-events:none}
+  .paper .corner{position:absolute;width:36px;height:36px;color:var(--gold-lo);background:var(--paper);z-index:1}
+  .paper .corner.tr{top:-1px;right:-1px;background:transparent;top:0;right:0}
+  .corner.c1{top:0;right:0}.corner.c2{top:0;left:0}.corner.c3{bottom:0;right:0}.corner.c4{bottom:0;left:0}
+  .paper .corner{background:transparent}
+  .paper h3{font-family:var(--ruqaa);font-weight:700;font-size:40px;color:var(--gold-lo);line-height:1.6}
+  .paper .salute{font-weight:700;font-size:27px;margin:8px 0 10px}
+  .paper p{font-size:25px;line-height:2.15;text-align:justify;text-align-last:center}
+  .paper .sign{margin-top:18px;font-family:var(--ruqaa);font-size:30px;color:var(--gold-lo)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px}
+  .card{position:relative;display:flex;flex-direction:column;background:linear-gradient(180deg,rgba(16,29,61,.9),rgba(9,16,36,.92));border:1px solid rgba(207,164,74,.3);border-radius:20px;padding:34px 32px 28px;transition:transform .3s,border-color .3s,box-shadow .3s;overflow:hidden}
+  .card::before{content:"";position:absolute;inset-inline:0;top:0;height:3px;background:linear-gradient(to left,transparent,var(--gold),transparent);opacity:.7}
+  .card:hover{transform:translateY(-8px);border-color:var(--gold);box-shadow:0 30px 70px rgba(0,0,0,.55),0 0 0 1px rgba(207,164,74,.35) inset}
+  .card-top{display:flex;align-items:center;gap:16px;margin-bottom:14px}
+  .medal{position:relative;width:66px;height:66px;flex:none;display:grid;place-items:center;color:var(--gold)}
+  .medal svg{position:absolute;inset:0;width:100%;height:100%}
+  .medal b{position:relative;font-family:var(--display);font-weight:700;font-size:30px;line-height:1;color:var(--gold-hi);padding-top:4px}
+  .card .label{font-family:var(--ui);font-size:16px;font-weight:500;color:var(--turq)}
+  .card h3{font-family:var(--display);font-weight:700;font-size:31px;line-height:1.55;color:#fff}
+  .card p{font-size:21px;line-height:1.9;color:rgba(248,241,226,.74);margin-top:6px;flex:1}
+  .card-foot{display:flex;align-items:center;justify-content:space-between;margin-top:22px;padding-top:18px;border-top:1px solid rgba(207,164,74,.2);font-family:var(--ui);font-size:16px}
+  .count{color:var(--gold-hi);font-weight:500}
+  .go{color:var(--gold);font-weight:600;display:inline-flex;align-items:center;gap:8px}
+  .go svg{width:18px;height:18px;transition:transform .25s}
+  .card:hover .go svg{transform:translateX(-6px)}
+  .band{position:relative;min-height:78vh;display:grid;place-items:center;text-align:center;padding:90px 6vw;isolation:isolate;
+    background:url("assets/img/band-imam-reza-pool-4k.jpg") center 38% / cover fixed}
+  .band::before{content:"";position:absolute;inset:0;z-index:-1;background:
+    radial-gradient(ellipse 70% 45% at 50% 50%,rgba(6,11,24,.64) 0%,rgba(6,11,24,.2) 100%),
+    linear-gradient(to bottom,var(--night) 0%,rgba(6,11,24,.3) 22%,rgba(6,11,24,.4) 70%,var(--night) 100%)}
+  .band blockquote{font-family:var(--display);font-weight:700;font-size:clamp(44px,5.6vw,96px);line-height:1.6;
+    background:linear-gradient(180deg,#fff3cf,#e9c873 50%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .band .more{font-size:clamp(24px,2.2vw,34px);color:#fff;margin-top:6px;line-height:2}
+  .band cite{display:block;font-style:normal;font-family:var(--ui);font-size:19px;font-weight:500;color:var(--gold-hi);margin-top:22px}
+  .notice{display:grid;grid-template-columns:1.15fr .85fr;gap:64px;align-items:center}
+  .notice h2{font-family:var(--display);font-weight:700;font-size:clamp(36px,3.4vw,52px);color:var(--gold-hi);line-height:1.6}
+  .notice .hadith{font-size:29px;line-height:2.05;color:#fff;border-inline-start:3px solid var(--gold);padding-inline-start:26px;margin:18px 0 14px}
+  .notice .src{font-family:var(--ui);font-size:17px;color:var(--turq);font-weight:500}
+  .notice .cta{background:linear-gradient(180deg,rgba(16,29,61,.9),rgba(9,16,36,.92));border:1px solid rgba(207,164,74,.35);border-radius:24px;padding:44px 40px;text-align:center}
+  .notice .cta h3{font-family:var(--ruqaa);font-weight:700;font-size:38px;color:var(--gold-hi);line-height:1.6}
+  .notice .cta p{font-size:22px;color:rgba(248,241,226,.78);margin:6px 0 24px}
+  .notice .cta .btn{width:100%;justify-content:center;margin-top:12px}
+
+  footer{border-top:1px solid rgba(207,164,74,.22);padding:44px 5vw 36px;text-align:center;font-family:var(--ui);font-size:15px;color:rgba(248,241,226,.6);line-height:2.1}
+  footer .brand{justify-content:center;margin-bottom:8px}
+
+  @media (max-width:980px){
+    .nav ul{display:none}
+    .hero::before{background:linear-gradient(to bottom,rgba(6,11,24,.82) 0%,rgba(6,11,24,.6) 50%,var(--night) 100%)}
+    .hero-inner{justify-content:center;padding:80px 6vw 0}
+    .hero-text{width:100%}
+    .grid{grid-template-columns:1fr}
+    .notice{grid-template-columns:1fr}
+    .paper{padding:48px 34px}
+    .band{background-attachment:scroll}
+  }
+  @media (prefers-reduced-motion:reduce){.hero-img{animation:none}.hero-text > *{animation:none;opacity:1}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="star8" viewBox="0 0 64 64">
+      <g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round">
+        <rect x="12" y="12" width="40" height="40"/>
+        <rect x="12" y="12" width="40" height="40" transform="rotate(45 32 32)"/>
+      </g>
+    </symbol>
+    <symbol id="star8f" viewBox="0 0 64 64">
+      <g fill="currentColor">
+        <rect x="14" y="14" width="36" height="36"/>
+        <rect x="14" y="14" width="36" height="36" transform="rotate(45 32 32)"/>
+      </g>
+    </symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19 12H5m6-6-6 6 6 6"/></symbol>
+  </defs>
+</svg>
+
+<header class="hero">
+  <nav class="nav">
+    <a class="brand" href="#"><svg><use href="#star8"/></svg>التحفة الرضوية</a>
+    <ul>
+      <li><a href="#chapters">فصول الكتاب</a></li>
+      <li><a href="#">المقدّمة</a></li>
+      <li><a href="#">الفهرس</a></li>
+      <li><a href="#">عن الكتاب</a></li>
+    </ul>
+    <a class="btn btn-line" href="#">ابدأ القراءة</a>
+  </nav>
+
+  <img class="hero-img" src="assets/img/hero-imam-reza-courtyard-4k.jpg" alt="صحن حرم الإمام عليّ بن موسى الرضا عليه السلام في مشهد المقدّسة ليلاً">
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="bism">بِسْمِ اللهِ الرَّحْمٰنِ الرَّحِيمِ</div>
+      <h1 class="title">التحفة الرضويّة</h1>
+      <div class="subtitle">في مُجَرَّباتِ الإماميَّة</div>
+      <div class="author">تأليف الرضوي</div>
+      <div class="rule"><i></i><svg><use href="#star8f"/></svg><i></i></div>
+      <form class="search" onsubmit="return false">
+        <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-3.5-3.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <input placeholder="ابحث في الكتاب… الحمّى، الرزق، قضاء الحاجة">
+        <button>ابحث</button>
+      </form>
+      <div class="chips"><a href="#">سعة الرزق</a><a href="#">الشفاء</a><a href="#">دفع الأعداء</a><a href="#">قضاء الحاجات</a><a href="#">الاستخارة</a></div>
+    </div>
+  </div>
+</header>
+
+<main class="pattern">
+
+  <div class="wrap">
+    <div class="stats">
+      <div class="stat"><b>٥</b><span>فصول</span></div>
+      <div class="stat"><b>١٧٩</b><span>باباً من المجرّبات</span></div>
+      <div class="stat"><b>٣٦٨</b><span>صفحة</span></div>
+    </div>
+  </div>
+
+  <section class="section">
+    <div class="wrap">
+      <div class="paper">
+        <svg class="corner c1"><use href="#star8"/></svg><svg class="corner c2"><use href="#star8"/></svg><svg class="corner c3"><use href="#star8"/></svg><svg class="corner c4"><use href="#star8"/></svg>
+        <h3>إهداء الكتاب</h3>
+        <div class="salute">أخي في الدين والعقيدة</div>
+        <p>أُهدي إليك هذا ولستُ أُبيح لغيرك العمل بشيء ممّا أوردتُ فيه، فإنّ جميع ما فيه ممّا جرّبه المجرّبون من أبناء نحلتك، وإخوانك في دينك وعقيدتك، فهو ممّا يختصّ بك وبإخوانك، فأحسِن عقيدتك، وصحّح نيّتك وعملك، وخذ منه ما شئت لما شئت، تنل مطلوبك إن شاء الله تعالى.</p>
+        <div class="sign">الرضوي</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="chapters" style="padding-top:20px">
+    <div class="wrap">
+      <div class="head">
+        <div class="eyebrow">محتويات الكتاب</div>
+        <h2>فصول الكتاب</h2>
+        <p>مقدّمة وخمسة فصول في مجرّبات مأثورة وغير مأثورة</p>
+      </div>
+      <div class="grid">
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>۞</b></div><div class="label">المقدّمة</div></div>
+          <h3>في الدعاء والداعي</h3>
+          <p>شروط الدعاء وآدابه، وما يُعتبر في الداعي لتُستجاب دعوته</p>
+          <div class="card-foot"><span class="count">تمهيد الكتاب</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>١</b></div><div class="label">الفصل الأوّل</div></div>
+          <h3>طلب الرزق وأداء الديون</h3>
+          <p>آيات كريمة وأدعية وصلوات وأذكار مأثورة ومجرّبة للسعة في الرزق</p>
+          <div class="card-foot"><span class="count">٥ أبواب</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>٢</b></div><div class="label">الفصل الثاني</div></div>
+          <h3>الشفاء من العلل والأمراض</h3>
+          <p>بالقرآن والأدعية والأدوية: الحمّى، الصداع، وجع العين والأسنان وغيرها</p>
+          <div class="card-foot"><span class="count">٦١ باباً</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>٣</b></div><div class="label">الفصل الثالث</div></div>
+          <h3>الدعاء على الأعداء والظالمين</h3>
+          <p>للانتصار عليهم والحفظ من شرّهم، ومن الجنّ والإنس والشياطين</p>
+          <div class="card-foot"><span class="count">١٦ باباً</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>٤</b></div><div class="label">الفصل الرابع</div></div>
+          <h3>قضاء الحاجات</h3>
+          <p>والخلاص من السجن والشدائد، ولبلوغ الغايات ونيل المقاصد</p>
+          <div class="card-foot"><span class="count">١١ باباً</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+        <a class="card" href="#">
+          <div class="card-top"><div class="medal"><svg><use href="#star8"/></svg><b>٥</b></div><div class="label">الفصل الخامس</div></div>
+          <h3>مجرّبات متفرّقة</h3>
+          <p>فوائد جمّة وأمور مهمّة: الاستخارة، المنام، السفر، الحمل والولادة</p>
+          <div class="card-foot"><span class="count">٨٦ باباً</span><span class="go">اقرأ <svg><use href="#arrow"/></svg></span></div>
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div>
+      <blockquote>«حِفْظُ التَّجارِبِ رَأْسُ العَقْل»</blockquote>
+      <div class="more">«مَن حَفِظَ التَّجارِبَ أصابَت أفعالُه»</div>
+      <cite>أمير المؤمنين عليّ بن أبي طالب عليه السلام</cite>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="wrap notice">
+      <div>
+        <div class="eyebrow">تنبيه لقرّاء الكتاب</div>
+        <h2>إنّما ينتفع به أهل اليقين</h2>
+        <div class="hadith">«إنّما ينفع الله بهذا أهلَ الإيمان به، والتصديق برسوله، ولا ينتفع به أهلُ النفاق، ومن أخذه على غير تصديقٍ منه للرسول».</div>
+        <div class="src">الإمام جعفر بن محمّد الصادق عليه السلام</div>
+      </div>
+      <div class="cta">
+        <h3>ابدأ من حيث شئت</h3>
+        <p>اقرأ الكتاب من أوّله، أو اذهب مباشرة إلى الباب الذي تحتاجه</p>
+        <a class="btn btn-gold" href="#">ابدأ القراءة من المقدّمة</a>
+        <a class="btn btn-line" href="#">تصفّح الفهرس الكامل</a>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <a class="brand" href="#"><svg><use href="#star8"/></svg>التحفة الرضوية</a>
+    <div>نصّ الكتاب عن شبكة رافد للتنمية الثقافية</div>
+    <div>الصور: <bdi dir="ltr">Shiasun</bdi> و<bdi dir="ltr">Lstfllw203</bdi> عبر ويكيميديا كومنز، برخصة <bdi dir="ltr">CC BY-SA 4.0</bdi></div>
+  </footer>
+</main>
+
+</body>
+</html>
