@@ -1,5 +1,6 @@
 import difflib
 import json
+import os
 import re
 import sys
 from html.parser import HTMLParser
@@ -126,6 +127,108 @@ def footnoteish(block):
     if block['size'] == 13.0:
         return True
     return block['size'] == 12.0 and not block['colored']
+
+
+MISSING_NOTE = 'نصّ هذا الهامش غير موجود في النسخة الرقميّة التي أُخذ عنها الكتاب.'
+MANUAL_REFS = [
+    ('طب الأئِمة.', 'سكن الورم'),
+    ('لعِقتُ الشيء', 'مِثْل لَعْقِ'),
+    ('من اراد الوقوف على جملة منها', 'مِثْل لَعْقِ'),
+    ('دوائر المعارف.', 'التربة الحسينيّة المقدسة'),
+]
+FIGURES = [
+    (1, (1, 5), 'والطلسم المرقوم', 'after'),
+    (2, (2, 1), 'وهذه صور الثلاث طلسمات', 'after'),
+    (3, (2, 1), 'وقد جرّب مراراً كثيرة لقطع الحمّى', 'after'),
+    (4, (2, 2), 'يسكنان من ساعتهما', 'after'),
+    (5, (2, 2), 'لوجع الرأس هذا الطلّسم', 'inline-ref'),
+    (6, (2, 5), 'في مسجد من المساجد', 'after'),
+    (7, (2, 15), 'يا مستعلون يا مستعلمون', 'inline'),
+    (8, (2, 29), 'اكثر من سبع وحدات', 'after'),
+    (9, (2, 40), 'وهذا ما تكتبه', 'after'),
+    (10, (4, 8), 'وفي وسطها خطّ، آخر، هكذا', 'inline'),
+    (11, (5, 1), 'أبجد بحساب الجمل', 'note'),
+    (12, (5, 2), 'كذا وجدت بخطّ السيد العلّامة الوالد', 'after'),
+    (13, (5, 14), None, 'start'),
+    (14, (5, 17), 'ج ط ـ الطاووس', 'before'),
+    (15, (5, 17), 'ج ط ـ الطاووس', 'before'),
+    (16, (5, 31), 'يكتب باسم المرأة واسم امّها', 'after'),
+    (17, (5, 33), 'فاذا وضعت حلّها سريعاً', 'after'),
+    (18, (5, 33), 'فالبسه فان حوائِجك', 'after'),
+    (19, (5, 75), 'وهو القاهر فوق عباده', 'after'),
+    (20, (5, 82), 'همر لا طا م لا مه ط', 'after'),
+]
+NONTEXT = ('r', 'br', 'x', 'f')
+CORRECTIONS = {}
+
+
+def load_corrections(path):
+    if os.path.exists(path):
+        for item in json.load(open(path, encoding='utf-8')):
+            CORRECTIONS[item['from']] = item['to']
+
+
+def fix_typos(t):
+    for wrong, right in CORRECTIONS.items():
+        if wrong in t:
+            t = t.replace(wrong, right)
+    return t
+
+
+def split_multi_refs(blocks):
+    for block in blocks:
+        paras = [block] if block['kind'] == 'p' else [p for c in block['cells'] for p in c]
+        for p in paras:
+            runs = []
+            for r in p['runs']:
+                marks = re.findall(r'\(\d+\)', r['t']) if r['sup'] else []
+                if len(marks) < 2:
+                    runs.append(r)
+                    continue
+                for mark in marks:
+                    part = dict(r)
+                    part['t'] = mark
+                    runs.append(part)
+            p['runs'] = runs
+
+
+def missing_note(run):
+    para = {'kind': 'p', 'cls': 'p10', 'size': 12.0, 'green': False, 'colored': False, 'head': False, 'align': None,
+            'runs': [{'t': MISSING_NOTE, 'g': False, 'z': 12.0, 'b': False, 'sup': False, 'ed': True}]}
+    return {'blocks': [para], 'refs': 1, 'owner': None}
+
+
+def place_manual_refs(body, notes, report):
+    index = {id(b): i for i, b in enumerate(body)}
+    for prefix, anchor in MANUAL_REFS:
+        note = next((n for n in notes if n['refs'] == 0 and text_of(n['blocks'][0]).startswith(prefix)), None)
+        if note is None or id(note.get('after')) not in index:
+            report['manual_failed'].append(prefix)
+            continue
+        end = index[id(note['after'])]
+        done = False
+        for j in range(end, max(-1, end - 20), -1):
+            block = body[j]
+            if block['kind'] != 'p':
+                continue
+            for ri, r in enumerate(block['runs']):
+                if r['sup'] or anchor not in r['t']:
+                    continue
+                cut = r['t'].index(anchor) + len(anchor)
+                before, after = dict(r), dict(r)
+                before['t'], after['t'] = r['t'][:cut], r['t'][cut:]
+                block['runs'][ri:ri + 1] = [before] + ([after] if after['t'] else [])
+                at = ri + 1
+                while at < len(block['runs']) and block['runs'][at]['sup']:
+                    at += 1
+                block['runs'].insert(at, {'t': '(0)', 'g': False, 'z': r['z'], 'b': False, 'sup': True, 'note': note})
+                note['refs'] += 1
+                done = True
+                break
+            if done:
+                break
+        if not done:
+            report['manual_failed'].append(prefix)
 
 
 def ref_numbers(block):
@@ -305,7 +408,9 @@ def resolve_footnotes(blocks, report):
             note = found.get(n)
             if note is None:
                 report['missing'].append((n, text_of(body[-1])[:50] if body else ''))
-                run['dead'] = True
+                note = missing_note(run)
+                notes.append(note)
+                run['note'] = note
             else:
                 run['note'] = note
                 note['refs'] += 1
@@ -330,6 +435,7 @@ def resolve_footnotes(blocks, report):
 
 
 def clean_text(t):
+    t = fix_typos(t)
     t = re.sub(r'[ \t]+', ' ', t)
     t = re.sub(r' +([،؛:])', r'\1', t)
     t = re.sub(r'([،؛])(?=[^\s\d)»﴾،؛.])', r'\1 ', t)
@@ -347,7 +453,7 @@ def convert_runs(para, note_index):
             continue
         if not r['t']:
             continue
-        kind = 'q' if r['g'] else ('d' if r['z'] == 15.0 else ('b' if r['b'] else ''))
+        kind = 'e' if r.get('ed') else ('q' if r['g'] else ('d' if r['z'] == 15.0 else ('b' if r['b'] else '')))
         if r['t'] == '\n':
             raw.append(['br', ''])
         elif raw and raw[-1][0] == kind and kind != 'r':
@@ -356,7 +462,7 @@ def convert_runs(para, note_index):
             raw.append([kind, r['t']])
     runs = []
     for kind, text in raw:
-        if kind in ('r', 'br', 'x'):
+        if kind in NONTEXT:
             runs.append([kind, text])
             continue
         if (kind != 'q' and runs and runs[-1][0] == 'q' and re.fullmatch(r'[\s().،*\d٠-٩]*', text)
@@ -370,14 +476,14 @@ def convert_runs(para, note_index):
     for idx, run in enumerate(runs):
         if run[0] != 'q':
             continue
-        if idx > 0 and runs[idx - 1][0] not in ('r', 'br', 'x'):
+        if idx > 0 and runs[idx - 1][0] not in NONTEXT:
             runs[idx - 1][1] = re.sub(r'[(*«]\s*$', '', runs[idx - 1][1])
-        if idx + 1 < len(runs) and runs[idx + 1][0] not in ('r', 'br', 'x'):
+        if idx + 1 < len(runs) and runs[idx + 1][0] not in NONTEXT:
             runs[idx + 1][1] = re.sub(r'^\s*[)*»]', '', runs[idx + 1][1])
         run[1] = re.sub(r'^[\s*(]+|[\s*)]+$', '', run[1])
     out = []
     for kind, text in runs:
-        if kind in ('r', 'br', 'x'):
+        if kind in NONTEXT:
             out.append([kind, text])
             continue
         text = clean_text(text)
@@ -392,9 +498,9 @@ def convert_runs(para, note_index):
         else:
             out.append([kind, text])
     for idx, run in enumerate(out):
-        if run[0] in ('r', 'br', 'x'):
+        if run[0] in NONTEXT:
             continue
-        if idx > 0 and out[idx - 1][0] not in ('r', 'br', 'x') and re.match(r'^[،؛:.]', run[1]):
+        if idx > 0 and out[idx - 1][0] not in NONTEXT and re.match(r'^[،؛:.]', run[1]):
             out[idx - 1][1] = out[idx - 1][1].rstrip()
     while out and out[0][0] == 'br':
         out.pop(0)
@@ -404,11 +510,11 @@ def convert_runs(para, note_index):
         out.pop(0)
     while out and out[-1][0] == '' and not out[-1][1].strip():
         out.pop()
-    if out and out[0][0] not in ('r', 'br', 'x'):
+    if out and out[0][0] not in NONTEXT:
         out[0][1] = out[0][1].lstrip()
-    if out and out[-1][0] not in ('r', 'br', 'x'):
+    if out and out[-1][0] not in NONTEXT:
         out[-1][1] = out[-1][1].rstrip()
-    return [r for r in out if r[0] in ('r', 'br', 'x') or r[1]]
+    return [r for r in out if r[0] in NONTEXT or r[1]]
 
 
 def letters(text):
@@ -419,10 +525,10 @@ def convert_para(para, note_index):
     runs = convert_runs(para, note_index)
     if not runs:
         return None
-    total = sum(letters(r[1]) for r in runs if r[0] not in ('r', 'br', 'x')) or 1
+    total = sum(letters(r[1]) for r in runs if r[0] not in NONTEXT) or 1
     q = sum(letters(r[1]) for r in runs if r[0] == 'q')
     d = sum(letters(r[1]) for r in runs if r[0] == 'd')
-    plain = ''.join(r[1] for r in runs if r[0] not in ('r', 'br', 'x')).strip()
+    plain = ''.join(r[1] for r in runs if r[0] not in NONTEXT).strip()
     if para.get('display'):
         return {'t': 'display', 'r': runs}
     if para['cls'] in ('p5', 'p8'):
@@ -522,6 +628,94 @@ def finish_unit(unit):
                 merged.append(['', ' '])
             merged.extend(convert_runs(b, note_index))
         unit['title_runs'] = merged
+    return unit
+
+
+def run_text(runs):
+    return ''.join(r[1] for r in runs if r[0] not in NONTEXT)
+
+
+def squash(text):
+    return re.sub(r'\s+', '', text)
+
+
+def place_figures(chapters, report):
+    sections = {(c['n'], s['n']): s for c in chapters for s in c['sections']}
+    for number, key, anchor, mode in FIGURES:
+        unit = sections[key]
+        blocks = unit['blocks']
+        fig = {'t': 'fig', 'n': number}
+        if mode == 'start':
+            blocks.append(fig)
+            continue
+        if mode == 'note':
+            note = next((n for n in unit['notes'] if any('r' in b and squash(anchor) in squash(run_text(b['r'])) for b in n)), None)
+            if note is None:
+                report['figures_failed'].append(number)
+            else:
+                note.append(fig)
+            continue
+        at = next((i for i, b in enumerate(blocks) if 'r' in b and squash(anchor) in squash(run_text(b['r']))), None)
+        if at is None:
+            report['figures_failed'].append(number)
+            continue
+        if mode == 'before':
+            while at > 0 and blocks[at - 1]['t'] == 'fig':
+                at -= 1
+            blocks.insert(at, fig)
+            blocks[at], blocks[at + 1] = blocks[at + 1], blocks[at]
+            if blocks[at]['t'] != 'fig':
+                blocks[at], blocks[at + 1] = blocks[at + 1], blocks[at]
+            continue
+        if mode == 'after':
+            if at + 1 < len(blocks) and blocks[at + 1]['t'] == 'fig' and 'n' not in blocks[at + 1]:
+                blocks[at + 1]['n'] = number
+            else:
+                blocks.insert(at + 1, fig)
+            continue
+        runs = blocks[at]['r']
+        ri = next((i for i, r in enumerate(runs) if r[0] not in NONTEXT and anchor in r[1]), None)
+        if ri is None:
+            report['figures_failed'].append(number)
+            continue
+        kind, text = runs[ri]
+        cut = text.index(anchor) + len(anchor)
+        parts = [[kind, text[:cut]]] + ([[kind, text[cut:]]] if text[cut:].strip() else [])
+        runs[ri:ri + 1] = parts
+        pos = ri + 1
+        if mode == 'inline-ref':
+            while pos < len(runs) and runs[pos][0] == 'r':
+                pos += 1
+        runs.insert(pos, ['f', number])
+    for unit in sections.values():
+        for b in unit['blocks']:
+            if b['t'] == 'fig' and 'n' not in b:
+                report['figures_failed'].append('bare placeholder in %s' % unit['title'][:30])
+
+
+def appendix_unit(blocks):
+    start = next((i for i, b in enumerate(blocks)
+                  if b['kind'] == 'p' and b['head'] and text_of(b) == 'لمؤلف هذا الكتاب'), None)
+    if start is None:
+        return None
+    raw, subs = [], []
+    for b in blocks[start + 1:]:
+        if b['kind'] != 'p' or is_blank(b):
+            continue
+        t = text_of(b)
+        if 'PAGE' in t or 'STYLEREF' in t:
+            continue
+        if b['head']:
+            if t == 'من السنة القادة والأتباع' and raw and raw[-1].get('sub'):
+                raw[-1]['runs'].append({'t': ' ', 'g': False, 'z': 12.0, 'b': False, 'sup': False})
+                raw[-1]['runs'].extend(b['runs'])
+                subs[-1]['title'] = plain_title(text_of(raw[-1]))
+                continue
+            b['sub'] = 'k%d' % (len(subs) + 1)
+            subs.append({'id': b['sub'], 'title': plain_title(t)})
+        raw.append(b)
+    unit = {'id': 'muallafat', 'title': 'لمؤلّف هذا الكتاب', 'page': None, 'subs': subs, 'raw': raw}
+    finish_unit(unit)
     return unit
 
 
@@ -708,9 +902,14 @@ def main():
     reader = Reader(paras, spans)
     reader.feed(source[source.index('<body>'):])
     blocks = reader.blocks
+    load_corrections(os.path.join(os.path.dirname(os.path.abspath(out)), 'corrections.json'))
+    split_multi_refs(blocks)
     cut = next(i for i, b in enumerate(blocks) if b['kind'] == 'p' and b['head'] and text_of(b).startswith('فهرس عناوين'))
-    report = {'linked': 0, 'merged': 0, 'carry': 0, 'carry_only': [], 'missing': [], 'unreferenced': [], 'short': [], 'dropped': []}
+    report = {'linked': 0, 'merged': 0, 'carry': 0, 'carry_only': [], 'missing': [], 'unreferenced': [], 'short': [], 'dropped': [],
+              'manual_failed': [], 'figures_failed': []}
     body, notes = resolve_footnotes(blocks[:cut], report)
+    place_manual_refs(body, notes, report)
+    report['unreferenced'] = [text_of(n['blocks'][0])[:50] for n in notes if n['refs'] == 0]
     pager = Pager(toc_pages(blocks[cut + 1:]))
     front, chapters = structure(body, notes, pager, report)
     for u in front:
@@ -719,12 +918,14 @@ def main():
         finish_unit(c['intro'])
         for s in c['sections']:
             finish_unit(s)
+    place_figures(chapters, report)
     book = {
         'title': 'التحفة الرضويّة في مجرّبات الإماميّة',
         'author': 'السيّد محمّد الرضي الرضوي',
         'pages': 368,
         'front': front,
         'chapters': chapters,
+        'appendix': appendix_unit(blocks[cut + 1:]),
     }
     json.dump(book, open(out, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
     print('front:', [(u['id'], len(u['blocks']), len(u['notes'])) for u in front])
@@ -734,7 +935,8 @@ def main():
               '| intro blocks', len(c['intro']['blocks']), '| notes', sum(len(s['notes']) for s in c['sections']),
               '| no page', [s['n'] for s in c['sections'] if not s['page']])
     print('notes total', len(notes), '| plain refs linked', report['linked'], '| merged paragraphs', report['merged'], '| carried-over', report['carry'])
-    for key in ('carry_only', 'missing', 'unreferenced', 'short', 'dropped'):
+    print('appendix:', len(book['appendix']['blocks']) if book['appendix'] else None, '| corrections loaded', len(CORRECTIONS))
+    for key in ('carry_only', 'missing', 'unreferenced', 'short', 'dropped', 'manual_failed', 'figures_failed'):
         print(key, len(report[key]))
         for item in report[key][:60]:
             print('   ', item)
